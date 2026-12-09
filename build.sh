@@ -29,12 +29,6 @@ docker run --rm -u "$(id -u):$(id -g)" \
 	-e ORG_GRADLE_PROJECT_OPENCLAW_ANDROID_KEY_ALIAS=otium-release \
 	-e ORG_GRADLE_PROJECT_OPENCLAW_ANDROID_STORE_PASSWORD -e ORG_GRADLE_PROJECT_OPENCLAW_ANDROID_KEY_PASSWORD \
 	-w /work/openclaw "$IMAGE" bash -euc "
-		getent ahosts api.nuget.org | head -4
-		curl -4 -sS -o /dev/null -I -w 'v4 %{http_code}\\n' https://api.nuget.org/v3-flatcontainer/libsodium/index.json || true
-		curl -6 -sS -o /dev/null -I -w 'v6 %{http_code}\\n' https://api.nuget.org/v3-flatcontainer/libsodium/index.json || true
-		curl -sS -o /dev/null -I -w 'default %{http_code} %{remote_ip}\\n' https://repo.maven.apache.org/maven2/ || true
-		printf 'public class N { public static void main(String[] a) throws Exception { for (var x : java.net.InetAddress.getAllByName(\"api.nuget.org\")) System.out.println(x); var c = (java.net.HttpURLConnection) new java.net.URL(\"https://api.nuget.org/v3-flatcontainer/libsodium/index.json\").openConnection(); System.out.println(\"java \" + c.getResponseCode()); } }' > /tmp/N.java && java /tmp/N.java || true
-		exit 1
 		# Reason: gradle's asset tasks call pnpm from PATH, so the pinned pnpm is installed, not run through npx
 		npm install -g -s --prefix /cache/pnpm-$PNPM pnpm@$PNPM
 		export PATH=/cache/pnpm-$PNPM/bin:\$PATH
