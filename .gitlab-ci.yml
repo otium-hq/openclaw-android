@@ -1,0 +1,34 @@
+stages:
+  - build
+  - publish
+
+# Tower shell runner: it needs only docker. The build runs in the pinned image from Dockerfile.
+# Signing needs the protected group variables, so pipelines run on main only.
+
+build:
+  stage: build
+  script:
+    - ./build.sh
+  artifacts:
+    paths:
+      - build/out/
+    expire_in: 1 week
+  only:
+    - main
+
+# Hands the APK to the tower's F-Droid inbox; skipped when this versionCode is already published.
+publish:
+  stage: publish
+  needs: [build]
+  variables:
+    INBOX: /srv/fdroid/inbox
+  script:
+    - code=$(cat build/out/versionCode)
+    - if python3 published.py "$FDROID_REPO_URL" ai.openclaw.app "$code"; then echo "ai.openclaw.app $code already published"; exit 0; fi
+    # Reason: the watcher ignores dotfiles, so the rename is what publishes a complete file
+    - cp build/out/ai.openclaw.app.apk "$INBOX/.ai.openclaw.app.apk.part"
+    - mv "$INBOX/.ai.openclaw.app.apk.part" "$INBOX/ai.openclaw.app.apk"
+    - for i in $(seq 60); do python3 published.py "$FDROID_REPO_URL" ai.openclaw.app "$code" && exit 0; sleep 5; done
+    - echo "ai.openclaw.app $code not in the F-Droid index after 5 min"; exit 1
+  only:
+    - main

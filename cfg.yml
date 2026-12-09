@@ -1,0 +1,4 @@
+# OpenClaw upstream release to build. Bumping it is how a new version ships.
+openclawTag: v2026.12.6
+# pnpm version upstream pins in package.json (packageManager); bump together with the tag.
+pnpmVersion: 12.15.0
