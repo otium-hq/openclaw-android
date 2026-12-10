@@ -2,6 +2,7 @@ stages:
   - test
   - build
   - publish
+  - mirror
 
 # Tower shell runner: it needs only docker. The build runs in the pinned image from Dockerfile.
 # Signing needs the protected group variables, so pipelines run on main only.
@@ -39,3 +40,17 @@ publish:
     - echo "ai.openclaw.app $code not in the F-Droid index after 5 min"; exit 1
   only:
     - main
+
+# Reason: a publish outage must not hold back the GitHub mirror
+mirror:
+  stage: mirror
+  needs: [node-sudo]
+  variables:
+    GIT_STRATEGY: clone
+    GIT_DEPTH: 0
+  script:
+    # main and tags only, without --force: if GitHub ever diverges this fails instead of overwriting it
+    - git push git@github.com:otium-hq/openclaw-android.git "HEAD:refs/heads/$CI_DEFAULT_BRANCH"
+    - git push git@github.com:otium-hq/openclaw-android.git --tags
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
