@@ -1,9 +1,16 @@
 stages:
+  - test
   - build
   - publish
 
 # Tower shell runner: it needs only docker. The build runs in the pinned image from Dockerfile.
 # Signing needs the protected group variables, so pipelines run on main only.
+
+# The "phone sudo" wrapper's behaviour, against stub `content` and `openclaw`.
+node-sudo:
+  stage: test
+  script:
+    - sh node-sudo/test/otium-node-sudo.test.sh
 
 build:
   stage: build

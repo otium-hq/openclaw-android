@@ -17,3 +17,13 @@ OTIUM_RELEASE_KEYSTORE_B64=… OTIUM_RELEASE_KEYSTORE_PASSWORD=… ./build.sh   
 ```
 
 Secret names are listed in `template-secrets.env`. The values are otium-hq group CI variables.
+
+## 🔑 phone sudo
+
+`node-sudo/otium-node-sudo` runs OpenClaw's canonical headless node host as root on OTIUM phones, as a second paired node, "phone sudo". The ROM installs it at `/system_ext/bin/otium-node-sudo`, and init runs it as the `otium_node_sudo` service. Every command still goes through the node's exec approvals.
+
+- It advertises only `system.run`, `system.run.prepare`, `system.which` and `system.execApprovals.get/set`.
+- State lives in `/data/adb/otium/openclaw-node` (root only, 0700).
+- Pairing: the owner's laptop hands a single-use join URL to setup (`configure` with `nodePairCode`). The service takes it from setup (uid 0 only, once), applies the approvals policy from `/system_ext/etc/otium/node-sudo-approvals.json5`, and connects. Without a policy file it refuses to pair. Later starts resume the saved pairing.
+
+Tests: `sh node-sudo/test/otium-node-sudo.test.sh`.

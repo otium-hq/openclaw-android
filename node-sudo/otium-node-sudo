@@ -1,0 +1,30 @@
+#!/system/bin/sh
+# "phone sudo": OpenClaw's canonical headless node host, run as root by init (service otium_node_sudo).
+# Every command still passes the node's exec approvals. A pending code from setup (re)pairs; otherwise the
+# saved pairing resumes. Exits non-zero on failure; init restarts it.
+set -eu
+
+export OPENCLAW_STATE_DIR="${OTIUM_NODE_SUDO_STATE:-/data/adb/otium/openclaw-node}"
+POLICY="${OTIUM_NODE_SUDO_POLICY:-/system_ext/etc/otium/node-sudo-approvals.json5}"
+RETRY_SECONDS="${OTIUM_NODE_SUDO_RETRY_SECONDS:-30}"
+# Reason: exec only; an explicit allowlist also turns off worker hosting, skill scanning and MCP on this root node
+COMMANDS="system.run,system.run.prepare,system.which,system.execApprovals.get,system.execApprovals.set"
+
+fail() {
+	echo "otium-node-sudo: $*" >&2
+	# Reason: init restarts us at once; pause so a missing network or code doesn't spin
+	sleep "$RETRY_SECONDS"
+	exit 1
+}
+
+# setup hands the single-use code to uid 0 only, and forgets it.
+code=$(content call --uri content://run.otium.setup.owner --method takeNodePairCode 2>/dev/null | sed -n 's/.*code=\([^,}]*\).*/\1/p' || true)
+
+if [ -z "$code" ]; then
+	exec openclaw node run
+fi
+
+[ -r "$POLICY" ] || fail "no approvals policy at $POLICY; refusing to pair without one"
+# Reason: `approvals set` replaces the whole policy, so it runs only when pairing, never on restarts
+openclaw approvals set --stdin < "$POLICY" || fail "could not apply the approvals policy"
+exec openclaw connect "$code" --display-name "phone sudo" --commands "$COMMANDS"
