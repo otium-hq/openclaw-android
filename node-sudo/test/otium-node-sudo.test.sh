@@ -61,4 +61,14 @@ run_wrapper
 check "no policy: refuses to pair (fail closed)" \
 	'[ ! -e "$CASE/calls" ] && [ "$(cat "$CASE/rc")" != 0 ]'
 
+# The shipped policy parses and holds the owner's approved values (node does JSON5 via openclaw; json5 isn't on the runner, so strip comments)
+POLICY_JSON=$(sed 's#//.*##' "$HERE/../node-sudo-approvals.json5" | python3 -c "
+import re,sys,json
+t=sys.stdin.read()
+t=re.sub(r'([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)\s*:', r'\1\"\2\":', t)
+t=re.sub(r',(\s*[}\]])', r'\1', t)
+print(json.dumps(json.loads(t), sort_keys=True))")
+check "shipped policy: allowlist + on-miss + deny fallback, only dumpsys allowlisted" \
+	'[ "$POLICY_JSON" = '"'"'{"agents": {"*": {"allowlist": [{"pattern": "/system/bin/dumpsys"}]}}, "defaults": {"ask": "on-miss", "askFallback": "deny", "autoAllowSkills": false, "security": "allowlist"}, "version": 1}'"'"' ]'
+
 exit $FAILED

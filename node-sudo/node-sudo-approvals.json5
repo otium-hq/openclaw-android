@@ -1,0 +1,21 @@
+// Exec approvals for "phone sudo", applied once when the node pairs (installed at /system_ext/etc/otium/).
+// Allowlisted read-only tools run directly; everything else (e.g. /system/bin/cmd) goes to the gateway's
+// auto-review; the owner is asked only when the reviewer can't decide, and no answer means deny.
+// Edit later from the Control UI (exec approvals for this node), not here: this file only seeds a new pairing.
+{
+  version: 1,
+  defaults: {
+    security: "allowlist",
+    ask: "on-miss",
+    askFallback: "deny",
+    autoAllowSkills: false,
+  },
+  agents: {
+    "*": {
+      allowlist: [
+        // Reason: dumpsys only reads state; cmd is not allowlisted because entries can't constrain its arguments
+        { pattern: "/system/bin/dumpsys" },
+      ],
+    },
+  },
+}
