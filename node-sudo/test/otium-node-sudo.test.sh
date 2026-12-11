@@ -37,9 +37,10 @@ echo 'Result: Bundle[{code=https://gw.example.org/j/abc}]' > "$CASE/content-outp
 # act
 run_wrapper
 # assert
-check "pending code: applies the policy, then connects as phone sudo with the exec-only surface" \
-	'grep -q "^openclaw approvals set --stdin$" "$CASE/calls" &&
-	 grep -q "^openclaw connect https://gw.example.org/j/abc --display-name phone sudo --commands system.run,system.run.prepare,system.which,system.execApprovals.get,system.execApprovals.set$" "$CASE/calls" &&
+# Reason: exactly these two calls, so the node never gets a config (e.g. tools.exec.mode auto) that would review again what the gateway already reviewed
+check "pending code: applies the policy, then connects as phone sudo with the exec-only surface, and nothing else" \
+	'[ "$(cat "$CASE/calls")" = "openclaw approvals set --stdin
+openclaw connect https://gw.example.org/j/abc --display-name phone sudo --commands system.run,system.run.prepare,system.which,system.execApprovals.get,system.execApprovals.set" ] &&
 	 cmp -s "$CASE/applied-policy" "$CASE/policy.json5"'
 
 # arrange: no pending code
