@@ -22,7 +22,8 @@ trap 'rm -f build/release.jks' EXIT
 export ORG_GRADLE_PROJECT_OPENCLAW_ANDROID_STORE_PASSWORD="$OTIUM_RELEASE_KEYSTORE_PASSWORD"
 export ORG_GRADLE_PROJECT_OPENCLAW_ANDROID_KEY_PASSWORD="$OTIUM_RELEASE_KEYSTORE_PASSWORD"
 
-docker run --rm -u "$(id -u):$(id -g)" \
+# Reason: CI names the container so its after_script can remove it if the job is killed
+docker run --rm ${CI_JOB_ID:+--name "oc-$CI_JOB_ID"} -u "$(id -u):$(id -g)" \
 	-v "$PWD/build:/work" -v "$CACHE:/cache" \
 	-e HOME=/cache/home -e GRADLE_USER_HOME=/cache/gradle -e npm_config_store_dir=/cache/pnpm-store \
 	-e ORG_GRADLE_PROJECT_OPENCLAW_ANDROID_STORE_FILE=/work/release.jks \

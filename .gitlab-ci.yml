@@ -7,6 +7,12 @@ stages:
 # Tower shell runner: it needs only docker. The build runs in the pinned image from Dockerfile.
 # Signing needs the protected group variables, so pipelines run on main only.
 
+# Reason: a killed job kills only the docker client; the container lives on holding locks, so every
+# job's container is named oc-$CI_JOB_ID and removed here (after_script runs on cancel too)
+.rm-container: &rm-container
+  after_script:
+    - docker rm -f "oc-$CI_JOB_ID" || true
+
 # The "phone sudo" wrapper's behaviour, against stub `content` and `openclaw`.
 node-sudo:
   stage: test
@@ -17,14 +23,16 @@ node-sudo:
 # Reason: the ROM checks out this whole repo, and Soong parses every Android.bp and Make every Android.mk in it
 settings:
   stage: test
+  <<: *rm-container
   script:
     - test "$(git ls-files | grep -E '(^|/)(Android\.bp|Android\.mk|Blueprints)$')" = "settings/Android.bp"
-    - docker run --rm -u "$(id -u):$(id -g)" -e CARGO_HOME=/tmp/cargo -v "$PWD/settings:/src" -w /src
+    - docker run --rm --name "oc-$CI_JOB_ID" -u "$(id -u):$(id -g)" -e CARGO_HOME=/tmp/cargo -v "$PWD/settings:/src" -w /src
         rust:1.98-slim@sha256:4cd829461bd5c4d511c32e269da9cb8929223b666519d8004e35fc8d1d771ab7
         sh -euc "rustup component add clippy rustfmt >/dev/null; cargo fmt --check; cargo clippy -q --all-targets -- -D warnings; cargo test -q"
 
 build:
   stage: build
+  <<: *rm-container
   script:
     - ./build.sh
   artifacts:
