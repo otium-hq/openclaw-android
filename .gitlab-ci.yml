@@ -13,8 +13,8 @@ node-sudo:
   script:
     - sh node-sudo/test/otium-node-sudo.test.sh
 
-# otium-settings: unit tests, lint and format in a pinned Rust image; settings/Android.bp must be the repo's only blueprint
-# Reason: the ROM checks out this whole repo, and Soong parses every Android.bp in it
+# otium-settings: unit tests, lint and format in a pinned Rust image; settings/Android.bp must be the repo's only build file
+# Reason: the ROM checks out this whole repo, and Soong parses every Android.bp and Make every Android.mk in it
 settings:
   stage: test
   script:
