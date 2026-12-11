@@ -13,6 +13,16 @@ node-sudo:
   script:
     - sh node-sudo/test/otium-node-sudo.test.sh
 
+# otium-settings: unit tests, lint and format in a pinned Rust image; settings/Android.bp must be the repo's only blueprint
+# Reason: the ROM checks out this whole repo, and Soong parses every Android.bp in it
+settings:
+  stage: test
+  script:
+    - test "$(git ls-files | grep -E '(^|/)(Android\.bp|Blueprints)$')" = "settings/Android.bp"
+    - docker run --rm -u "$(id -u):$(id -g)" -e CARGO_HOME=/tmp/cargo -v "$PWD/settings:/src" -w /src
+        rust:1.98-slim@sha256:4cd829461bd5c4d511c32e269da9cb8929223b666519d8004e35fc8d1d771ab7
+        sh -euc "rustup component add clippy rustfmt >/dev/null; cargo fmt --check; cargo clippy -q --all-targets -- -D warnings; cargo test -q"
+
 build:
   stage: build
   script:
@@ -44,7 +54,7 @@ publish:
 # Reason: a publish outage must not hold back the GitHub mirror
 mirror:
   stage: mirror
-  needs: [node-sudo]
+  needs: [node-sudo, settings]
   variables:
     GIT_STRATEGY: clone
     GIT_DEPTH: 0

@@ -1,0 +1,8 @@
+// Built by the OTIUM ROM (os repo pulls this repo at a tag): /system_ext/bin/otium-settings, root-owned, read-only.
+rust_binary {
+    name: "otium-settings",
+    crate_name: "otium_settings",
+    srcs: ["src/main.rs"],
+    edition: "2021",
+    system_ext_specific: true,
+}

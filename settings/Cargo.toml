@@ -1,0 +1,8 @@
+[package]
+name = "otium-settings"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# std only: AOSP builds this as a rust_binary (Android.bp) with no crates
+[dependencies]

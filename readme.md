@@ -26,4 +26,6 @@ Secret names are listed in `template-secrets.env`. The values are otium-hq group
 - State lives in `/data/adb/otium/openclaw-node` (root only, 0700).
 - Pairing: the owner's laptop hands a single-use join URL to setup (`configure` with `nodePairCode`). The service takes it from setup (uid 0 only, once), applies the approvals policy (`node-sudo/node-sudo-approvals.json5`, installed at `/system_ext/etc/otium/node-sudo-approvals.json5`), and connects. Without a policy file it refuses to pair. Later starts resume the saved pairing.
 
-Tests: `sh node-sudo/test/otium-node-sudo.test.sh`.
+- Allowlisted, so no review or tap: `/system/bin/dumpsys` (read-only) and `/system_ext/bin/otium-settings`, the zero-tap safe settings tool in `settings/` (see its readme). Everything else goes to the gateway's auto-review.
+
+Tests: `sh node-sudo/test/otium-node-sudo.test.sh`, and `cargo test` in `settings/`.

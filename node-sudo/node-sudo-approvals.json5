@@ -15,6 +15,8 @@
       allowlist: [
         // Reason: dumpsys only reads state; cmd is not allowlisted because entries can't constrain its arguments
         { pattern: "/system/bin/dumpsys" },
+        // Reason: zero-tap safe settings; the tool is the boundary (fixed table, strict values, no shell), see settings/
+        { pattern: "/system_ext/bin/otium-settings" },
       ],
     },
   },

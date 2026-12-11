@@ -69,7 +69,7 @@ t=sys.stdin.read()
 t=re.sub(r'([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)\s*:', r'\1\"\2\":', t)
 t=re.sub(r',(\s*[}\]])', r'\1', t)
 print(json.dumps(json.loads(t), sort_keys=True))")
-check "shipped policy: allowlist + on-miss + deny fallback, only dumpsys allowlisted" \
-	'[ "$POLICY_JSON" = '"'"'{"agents": {"*": {"allowlist": [{"pattern": "/system/bin/dumpsys"}]}}, "defaults": {"ask": "on-miss", "askFallback": "deny", "autoAllowSkills": false, "security": "allowlist"}, "version": 1}'"'"' ]'
+check "shipped policy: allowlist + on-miss + deny fallback, only dumpsys and otium-settings allowlisted, by exact path" \
+	'[ "$POLICY_JSON" = '"'"'{"agents": {"*": {"allowlist": [{"pattern": "/system/bin/dumpsys"}, {"pattern": "/system_ext/bin/otium-settings"}]}}, "defaults": {"ask": "on-miss", "askFallback": "deny", "autoAllowSkills": false, "security": "allowlist"}, "version": 1}'"'"' ]'
 
 exit $FAILED
