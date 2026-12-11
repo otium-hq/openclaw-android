@@ -18,7 +18,7 @@ node-sudo:
 settings:
   stage: test
   script:
-    - test "$(git ls-files | grep -E '(^|/)(Android\.bp|Blueprints)$')" = "settings/Android.bp"
+    - test "$(git ls-files | grep -E '(^|/)(Android\.bp|Android\.mk|Blueprints)$')" = "settings/Android.bp"
     - docker run --rm -u "$(id -u):$(id -g)" -e CARGO_HOME=/tmp/cargo -v "$PWD/settings:/src" -w /src
         rust:1.98-slim@sha256:4cd829461bd5c4d511c32e269da9cb8929223b666519d8004e35fc8d1d771ab7
         sh -euc "rustup component add clippy rustfmt >/dev/null; cargo fmt --check; cargo clippy -q --all-targets -- -D warnings; cargo test -q"
