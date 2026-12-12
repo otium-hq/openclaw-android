@@ -6,6 +6,7 @@ set -eu
 
 export OPENCLAW_STATE_DIR="${OTIUM_NODE_SUDO_STATE:-/data/adb/otium/openclaw-node}"
 POLICY="${OTIUM_NODE_SUDO_POLICY:-/system_ext/etc/otium/node-sudo-approvals.json5}"
+BUNDLE="${OTIUM_NODE_SUDO_BUNDLE:-/data/adb/otium/openclaw/current/openclaw/openclaw.mjs}"
 RETRY_SECONDS="${OTIUM_NODE_SUDO_RETRY_SECONDS:-30}"
 # Reason: exec only; an explicit allowlist also turns off worker hosting, skill scanning and MCP on this root node
 COMMANDS="system.run,system.run.prepare,system.which,system.execApprovals.get,system.execApprovals.set"
@@ -16,6 +17,9 @@ fail() {
 	sleep "$RETRY_SECONDS"
 	exit 1
 }
+
+# Reason: setup installs openclaw after boot; until then a code can't be redeemed, so leave it with setup
+[ -e "$BUNDLE" ] || fail "no openclaw bundle at $BUNDLE yet"
 
 # setup hands the single-use code to uid 0 only, and forgets it.
 code=$(content call --uri content://run.otium.setup.owner --method takeNodePairCode 2>/dev/null | sed -n 's/.*code=\([^,}]*\).*/\1/p' || true)
