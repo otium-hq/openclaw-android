@@ -20,12 +20,11 @@ Secret names are listed in `template-secrets.env`. The values are otium-hq group
 
 ## 🔑 phone sudo
 
-`node-sudo/otium-node-sudo` runs OpenClaw's canonical headless node host as root on OTIUM phones, as a second paired node, "phone sudo". The ROM installs it at `/system_ext/bin/otium-node-sudo`, and init runs it as the `otium_node_sudo` service. Every command still goes through the node's exec approvals.
+`node-sudo/otium-node-sudo` runs OpenClaw's canonical headless node host as root on OTIUM phones, as a second paired node, "phone sudo". The ROM installs it at `/system_ext/bin/otium-node-sudo`, and init runs it as the `otium_node_sudo` service. Exec runs on OpenClaw's shipped defaults: no approvals file, no allowlist and no review layer.
 
 - It advertises only `system.run`, `system.run.prepare`, `system.which` and `system.execApprovals.get/set`.
 - State lives in `/data/adb/otium/openclaw-node` (root only, 0700).
-- Pairing: the owner's laptop hands a single-use join URL to setup (`configure` with `nodePairCode`). The service takes it from setup (uid 0 only, once), applies the approvals policy (`node-sudo/node-sudo-approvals.json5`, installed at `/system_ext/etc/otium/node-sudo-approvals.json5`), and connects. Without a policy file it refuses to pair. Later starts resume the saved pairing.
-
-- Allowlisted, so no review or tap: `/system/bin/dumpsys` (read-only) and `/system_ext/bin/otium-settings`, the zero-tap safe settings tool in `settings/` (see its readme). Everything else goes to the gateway's auto-review.
+- Pairing: the owner's laptop hands a single-use join URL to setup (`configure` with `nodePairCode`). The service takes it from setup (uid 0 only, once) and connects. Later starts resume the saved pairing.
+- `/system_ext/bin/otium-settings` is a fixed-table tool for common settings (Wi-Fi, Bluetooth, DND, brightness, …), in `settings/` (see its readme).
 
 Tests: `sh node-sudo/test/otium-node-sudo.test.sh`, and `cargo test` in `settings/`.

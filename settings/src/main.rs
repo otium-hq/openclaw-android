@@ -1,4 +1,4 @@
-//! otium-settings: zero-tap safe settings for phone sudo. `otium-settings <name> <value>`; see readme.md.
+//! otium-settings: common phone settings in one call, for phone sudo. `otium-settings <name> <value>`; see readme.md.
 
 mod plan;
 

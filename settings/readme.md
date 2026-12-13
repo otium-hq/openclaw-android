@@ -1,6 +1,6 @@
 # ⚙️ otium-settings
 
-Zero-tap safe settings for phone sudo. It ships in the OTIUM ROM at `/system_ext/bin/otium-settings`, root-owned and read-only. Phone sudo's approvals allowlist names that exact path, so it runs without the reviewer or a confirmation tap.
+Common phone settings in one call, for phone sudo. It ships in the OTIUM ROM at `/system_ext/bin/otium-settings`, root-owned and read-only. Agents use it rather than raw `cmd`/`settings` lines: one fixed name and a checked value per change.
 
 ```sh
 otium-settings <name> <value>
@@ -23,13 +23,11 @@ Exit codes:
 
 Wi-Fi and Bluetooth switch asynchronously, so their state can lag the exit by a moment.
 
-## The boundary
+## Inputs
 
-The allowlist matches the binary, so every argument it accepts runs with no taps. That makes this program the whole security boundary.
 - It has a fixed table of names. Each value is checked against an exact form: plain ASCII digits, or `on`/`off`.
 - It accepts no file paths and no extra arguments.
 - It runs each step with `execve` on `/system/bin/cmd`, using an argv array and an empty environment, with no shell.
-- Proxy, private DNS, adb, the lock screen and everything else stay behind review. They aren't in the table, and the real `settings`, `cmd` and `pm` aren't on the allowlist.
 
 To add a setting, add a row to `src/plan/mod.rs` with tests in `src/plan/tests.rs`. Then tag the repo, so the ROM picks it up.
 
