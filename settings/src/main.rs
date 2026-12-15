@@ -1,7 +1,8 @@
-//! otium-settings: common phone settings in one call, for phone sudo. `otium-settings <name> <value>`; see readme.md.
+//! otium-settings: control phone settings for phone sudo. See readme.md.
 
 mod plan;
 
+use std::io::Write;
 use std::process::{Command, ExitCode};
 
 fn main() -> ExitCode {
@@ -13,15 +14,40 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    let mut stdout = std::io::stdout();
     for step in steps {
         // Reason: argv straight to execve (no shell), and an empty env so the caller can't steer cmd (LD_PRELOAD etc.)
-        match Command::new(plan::CMD).args(&step).env_clear().status() {
-            Ok(status) if status.success() => {}
-            outcome => {
+        match Command::new(plan::CMD)
+            .args(&step.args)
+            .env_clear()
+            .output()
+        {
+            Ok(output) if output.status.success() => {
+                if step.show
+                    && (stdout.write_all(&output.stdout).is_err() || stdout.flush().is_err())
+                {
+                    eprintln!("otium-settings: could not write output");
+                    return ExitCode::FAILURE;
+                }
+            }
+            Ok(output) => {
                 eprintln!(
-                    "otium-settings: {} {} failed: {outcome:?}",
+                    "otium-settings: {} {} failed: {}",
                     plan::CMD,
-                    step.join(" ")
+                    step.args.join(" "),
+                    output.status
+                );
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                if !stderr.is_empty() {
+                    eprint!("{stderr}");
+                }
+                return ExitCode::FAILURE;
+            }
+            Err(error) => {
+                eprintln!(
+                    "otium-settings: {} {} failed: {error}",
+                    plan::CMD,
+                    step.args.join(" ")
                 );
                 return ExitCode::FAILURE;
             }

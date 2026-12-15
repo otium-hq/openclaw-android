@@ -1,12 +1,25 @@
 use super::plan;
+use super::Step;
 
-fn run(args: &[&str]) -> Result<Vec<Vec<String>>, String> {
+fn run(args: &[&str]) -> Result<Vec<Step>, String> {
     plan(&args.iter().map(|a| a.to_string()).collect::<Vec<_>>())
 }
 
 fn steps(args: &[&str]) -> Vec<String> {
     // Reason: one string per step keeps the expected values readable
-    run(args).unwrap().iter().map(|s| s.join(" ")).collect()
+    run(args)
+        .unwrap()
+        .iter()
+        .map(|s| s.args.join(" "))
+        .collect()
+}
+
+fn planned(args: &[&str]) -> Vec<(String, bool)> {
+    run(args)
+        .unwrap()
+        .into_iter()
+        .map(|s| (s.args.join(" "), s.show))
+        .collect()
 }
 
 #[test]
@@ -156,4 +169,82 @@ fn refuses_injection_shaped_and_path_values() {
         assert!(run(&["brightness", value]).is_err(), "{value:?}");
     }
     assert!(run(&["/system/bin/sh", "on"]).is_err());
+}
+
+#[test]
+fn get_prints_the_setting() {
+    assert_eq!(
+        planned(&["get", "system", "screen_brightness"]),
+        [("settings get system screen_brightness".to_string(), true)]
+    );
+    assert_eq!(
+        planned(&["get", "secure", "some.key-1"]),
+        [("settings get secure some.key-1".to_string(), true)]
+    );
+}
+
+#[test]
+fn set_writes_then_prints_the_readback() {
+    assert_eq!(
+        planned(&["set", "secure", "some_key", "a value"]),
+        [
+            ("settings put secure some_key a value".to_string(), false),
+            ("settings get secure some_key".to_string(), true)
+        ]
+    );
+}
+
+#[test]
+fn set_keeps_a_shell_shaped_value_as_one_argument() {
+    let p = run(&["set", "global", "k", "x;reboot && id"]).unwrap();
+    assert_eq!(
+        p[0].args,
+        [
+            "settings".to_string(),
+            "put".to_string(),
+            "global".to_string(),
+            "k".to_string(),
+            "x;reboot && id".to_string(),
+        ]
+    );
+    assert!(!p[0].show);
+}
+
+#[test]
+fn delete_and_list() {
+    assert_eq!(
+        planned(&["delete", "global", "k"]),
+        [("settings delete global k".to_string(), false)]
+    );
+    assert_eq!(
+        planned(&["list", "secure"]),
+        [("settings list secure".to_string(), true)]
+    );
+}
+
+#[test]
+fn cmd_passes_arguments_through_verbatim() {
+    assert_eq!(
+        planned(&["cmd", "statusbar", "expand-notifications"]),
+        [("statusbar expand-notifications".to_string(), true)]
+    );
+}
+
+#[test]
+fn refuses_bad_namespaces_keys_and_usage() {
+    for ns in ["System", "vendor", "settings", "", " system"] {
+        assert!(run(&["get", ns, "k"]).is_err(), "{ns:?}");
+        assert!(run(&["set", ns, "k", "v"]).is_err(), "{ns:?}");
+        assert!(run(&["delete", ns, "k"]).is_err(), "{ns:?}");
+        assert!(run(&["list", ns]).is_err(), "{ns:?}");
+    }
+    for key in ["", "-k", "a b", "a;b", "a/b", "k\0", "k\n"] {
+        assert!(run(&["get", "system", key]).is_err(), "{key:?}");
+        assert!(run(&["set", "system", key, "v"]).is_err(), "{key:?}");
+        assert!(run(&["delete", "system", key]).is_err(), "{key:?}");
+    }
+    assert!(run(&["get", "system"]).is_err());
+    assert!(run(&["set", "system", "k"]).is_err());
+    assert!(run(&["list"]).is_err());
+    assert!(run(&["cmd"]).is_err());
 }

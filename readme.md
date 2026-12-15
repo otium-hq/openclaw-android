@@ -25,6 +25,6 @@ Secret names are listed in `template-secrets.env`. The values are otium-hq group
 - It advertises only `system.run`, `system.run.prepare`, `system.which` and `system.execApprovals.get/set`.
 - State lives in `/data/adb/otium/openclaw-node` (root only, 0700).
 - Pairing: the owner's laptop hands a single-use join URL to setup (`configure` with `nodePairCode`). The service takes it from setup (uid 0 only, once) and connects. Later starts resume the saved pairing.
-- `/system_ext/bin/otium-settings` is a fixed-table tool for common settings (Wi-Fi, Bluetooth, DND, brightness, …), in `settings/` (see its readme).
+- `/system_ext/bin/otium-settings` gives the agent phone controls: fixed aliases for common toggles, plus `get`/`set`/`delete`/`list` for any Android setting and `cmd` for any Android `cmd` service, in `settings/` (see its readme).
 
 Tests: `sh node-sudo/test/otium-node-sudo.test.sh`, and `cargo test` in `settings/`.
