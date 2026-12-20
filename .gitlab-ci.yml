@@ -4,7 +4,7 @@ stages:
   - publish
   - mirror
 
-# Tower shell runner: it needs only docker. The build runs in the pinned image from Dockerfile.
+# The build host's shell runner: it needs only docker. The build runs in the pinned image from Dockerfile.
 # Signing needs the protected group variables, so pipelines run on main only.
 
 # Reason: a killed job kills only the docker client; the container lives on holding locks, so every
@@ -42,7 +42,7 @@ build:
   only:
     - main
 
-# Hands the APK to the tower's F-Droid inbox; skipped when this versionCode is already published.
+# Hands the APK to the build host's F-Droid inbox; skipped when this versionCode is already published.
 publish:
   stage: publish
   needs: [build]
